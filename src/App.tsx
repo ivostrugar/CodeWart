@@ -5,6 +5,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errorMessage } from "./api";
 import { Logo } from "./components/Icons";
 import { ProjectTabs, type TabInfo, type ThemePref } from "./components/ProjectTabs";
+import { UpdatedDialog } from "./components/UpdatedDialog";
 import { Workspace } from "./components/Workspace";
 import type { CliStatus, Editor, Filters, GraphScope, Peer, PendingReview, Project, PullRequest, ReviewAnswer, ReviewRequest, View } from "./types";
 import { applyAnswers } from "./reviewAnswers";
@@ -16,6 +17,9 @@ interface Tab {
   project: Project;
   worktree: string;
 }
+
+/** First word of a `wart review` reply when the request failed (the launcher exits 1). */
+const REVIEW_ERROR = "CODEWART-ERROR:";
 
 const tabId = (projectId: string, worktree: string) => `${projectId}::${worktree}`;
 
@@ -44,6 +48,7 @@ const STORE = {
   filters: "codewart.filters",
   view: "codewart.view",
   scope: "codewart.scope",
+  version: "codewart.version",
 };
 
 function load<T>(key: string, fallback: T): T {
@@ -100,6 +105,7 @@ export default function App() {
   const [cli, setCli] = useState<CliStatus | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [booted, setBooted] = useState(false);
+  const [updated, setUpdated] = useState<{ version: string; refreshed: string[] } | null>(null);
 
   const toast = useCallback((msg: string, err = false) => {
     const id = Date.now() + Math.random();
@@ -149,7 +155,7 @@ export default function App() {
   // ---- opening projects ------------------------------------------------------
   /** Open one repository on a worktree as a tab (or focus it if already open). */
   const openRepo = useCallback(
-    async (path: string, opts: { activate?: boolean; worktree?: string; quiet?: boolean } = {}) => {
+    async (path: string, opts: { activate?: boolean; worktree?: string; quiet?: boolean; errors?: string[] } = {}) => {
       try {
         const project = await api.openProject(path);
         const wt = opts.worktree && project.worktrees.some((w) => w.path === opts.worktree) ? opts.worktree : project.openedWorktree;
@@ -162,6 +168,7 @@ export default function App() {
         if (opts.activate !== false) setActiveId(id);
         return id;
       } catch (e) {
+        opts.errors?.push(errorMessage(e));
         if (!opts.quiet) toast(errorMessage(e), true);
         return null;
       }
@@ -202,9 +209,14 @@ export default function App() {
       api.editorInfo().then(setEditor).catch(() => {});
       api.cliStatus().then(setCli).catch(() => {});
       // An update replaced the app: bring an installed `wart` / Claude skill up to date.
-      api
-        .refreshInstalls()
-        .then((files) => files.length && toast(`Updated ${files.map((f) => f.split(/[\\/]/).slice(-2).join("/")).join(", ")} for this version`))
+      // Then, once per new version, show what changed and commands for other installs.
+      Promise.all([getVersion(), api.refreshInstalls().catch(() => [] as string[])])
+        .then(([version, refreshed]) => {
+          // Versions before 0.1.5 didn't record theirs: saved tabs mean an earlier install.
+          const seen = load<string | null>(STORE.version, null) ?? (localStorage.getItem(STORE.tabs) ? "earlier" : null);
+          save(STORE.version, version);
+          if (seen && seen !== version) setUpdated({ version, refreshed });
+        })
         .catch(() => {});
       const saved = load<SavedTab[]>(STORE.tabs, []);
       const savedActive = load<string | null>(STORE.active, null);
@@ -235,15 +247,31 @@ export default function App() {
   reviewsRef.current = reviews;
   const onReviewRequest = useCallback(
     async (r: ReviewRequest) => {
+      // Nothing could be opened: tell the waiting `wart review`, which exits with an error.
+      const fail = (msg: string) => {
+        toast(msg, true);
+        void api.writeReviewReply(r.reply, `${REVIEW_ERROR} ${msg}`).catch(() => {});
+      };
       // A folder of repos (e.g. one feature's worktrees): one request for all of them.
-      const d = await api.discover(r.path).catch(() => null);
-      const group = d?.kind === "group" ? { name: d.name, repos: d.repos.length } : undefined;
+      let d;
+      try {
+        d = await api.discover(r.path);
+      } catch (e) {
+        fail(`CodeWart can't review ${r.path}: ${errorMessage(e)}`);
+        return;
+      }
+      const group = d.kind === "group" ? { name: d.name, repos: d.repos.length } : undefined;
       const ids: string[] = [];
-      for (const repo of d?.kind === "group" ? d.repos : [r.path]) {
-        const id = await openRepo(repo, { activate: false, worktree: group ? repo : undefined });
+      const errors: string[] = [];
+      for (const repo of d.kind === "group" ? d.repos : [d.path]) {
+        const id = await openRepo(repo, { activate: false, worktree: repo, quiet: true, errors });
         if (id) ids.push(id);
       }
-      if (!ids.length) return;
+      if (errors.length) toast(errors.join("\n"), true);
+      if (!ids.length) {
+        fail(`CodeWart can't review ${r.path}: ${errors.join("; ") || "no repository found"}`);
+        return;
+      }
       const known = ids.some((id) => reviewsRef.current[id]?.reply === r.reply);
       setReviews((m) => {
         const next = { ...m };
@@ -572,6 +600,15 @@ export default function App() {
             </p>
           </div>
         </div>
+      )}
+      {updated && (
+        <UpdatedDialog
+          version={updated.version}
+          refreshed={updated.refreshed}
+          cli={cli}
+          onReinstallCli={installCli}
+          onClose={() => setUpdated(null)}
+        />
       )}
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (

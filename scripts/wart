@@ -8,7 +8,8 @@
 #                     CodeWart and wait for it; prints the review when it is sent.
 #                     PATH may be a folder of repos: one review covers all of them.
 #                     Exit 0: review received · 3: --timeout passed, still waiting
-#                     (run it again to keep waiting) · 1: error.
+#                     (run it again to keep waiting) · 1: error (e.g. CodeWart
+#                     couldn't open PATH; the reason is printed on stderr).
 #   wart answer REVIEW_ID < answers
 #                     send your answers to a review's numbered comments back to
 #                     CodeWart, one per comment: "1. solved: …" / "2. answered: …".
@@ -69,17 +70,20 @@ if [ "$1" = "review" ]; then
     shift
   done
   case "$timeout" in ''|*[!0-9]*) echo "wart review: --timeout needs a number of seconds" >&2; exit 1 ;; esac
-  if ! top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)"; then
-    # A folder of repos (e.g. one feature's worktrees side by side): review them together.
-    top="$(cd "$dir" 2>/dev/null && pwd)" || { echo "wart review: $dir does not exist" >&2; exit 1; }
-    found=""
-    for g in "$top"/*/.git "$top"/*/*/.git; do
-      [ -e "$g" ] && { found=1; break; }
-    done
-    [ -n "$found" ] || {
+  abs="$(cd "$dir" 2>/dev/null && pwd -P)" || { echo "wart review: $dir does not exist" >&2; exit 1; }
+  # A folder of repos (e.g. one feature's worktrees side by side, also when that
+  # folder sits inside another repository): review them together.
+  nested=""
+  for g in "$abs"/*/.git "$abs"/*/*/.git; do
+    [ -e "$g" ] && { nested=1; break; }
+  done
+  top="$(git -C "$abs" rev-parse --show-toplevel 2>/dev/null)" || top=""
+  if [ -z "$top" ] || { [ -n "$nested" ] && [ "$(cd "$top" && pwd -P)" != "$abs" ]; }; then
+    [ -n "$nested" ] || {
       echo "wart review: $dir is neither inside a git repository nor a folder of repositories" >&2
       exit 1
     }
+    top="$abs"
   fi
   rdir="${TMPDIR:-/tmp}"
   rdir="${rdir%/}/codewart-reviews"
@@ -105,6 +109,12 @@ if [ "$1" = "review" ]; then
     fi
     sleep 1
   done
+  # CodeWart couldn't open the path: report it and fail.
+  if head -n 1 "$reply" | grep -q '^CODEWART-ERROR:'; then
+    sed '1s/^CODEWART-ERROR: *//' "$reply" | sed 's/^/wart review: /' >&2
+    rm -f "$reply"
+    exit 1
+  fi
   cat "$reply"
   rm -f "$reply"
   exit 0

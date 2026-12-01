@@ -1,6 +1,6 @@
 [package]
 name = "codewart"
-version = "0.1.4"
+version = "0.1.5"
 description = "Review diffs and call chains produced by coding agents"
 authors = ["Byte Brothers"]
 license = "MIT"

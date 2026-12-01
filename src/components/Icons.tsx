@@ -109,3 +109,9 @@ export const SidebarIcon = (p: P) => (
 export const WorktreeIcon = (p: P) => (
   <svg {...base(p)}><path d="M4.5 2.5v11M4.5 6.5c0 2 1.5 2.5 4 2.5" /><rect x="9" y="6.75" width="5" height="4.5" rx="1" /></svg>
 );
+export const ListIcon = (p: P) => (
+  <svg {...base({ size: 14, ...p })}><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" /></svg>
+);
+export const TreeIcon = (p: P) => (
+  <svg {...base({ size: 14, ...p })}><path d="M2.5 3h5M5 3v10M5 8h3.5M5 13h3.5" /><path d="M10.5 8h3M10.5 13h3" /></svg>
+);

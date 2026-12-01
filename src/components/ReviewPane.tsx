@@ -7,8 +7,9 @@ import { registerCopied } from "../reviewAnswers";
 import { hasContent, publish, unpublish, useScopePeers, type BoardEntry } from "../reviewBoard";
 import type { AgentSession, PendingReview, ReviewComment, ReviewSession } from "../types";
 import { answerFooter, newReviewId, numbered, relativeTime, reviewMarkdown } from "../util";
-import { ChevronDown, Copy, Send } from "./Icons";
+import { Check, ChevronDown, Copy, Send } from "./Icons";
 import { Popover, useAnchored } from "./Popover";
+import { Segmented } from "./Segmented";
 
 interface Props {
   worktree: string;
@@ -310,14 +311,15 @@ export function ReviewPane({
             </button>
           )}
         </div>
-        <div className="seg">
-          <button className={!preview ? "on" : ""} onClick={() => setPreview(false)}>
-            write
-          </button>
-          <button className={preview ? "on" : ""} onClick={() => setPreview(true)}>
-            markdown
-          </button>
-        </div>
+        <Segmented
+          label="Review editor"
+          value={preview ? "markdown" : "write"}
+          onChange={(v) => setPreview(v === "markdown")}
+          options={[
+            { value: "write", label: "write" },
+            { value: "markdown", label: "markdown", title: "Preview what the agent receives" },
+          ]}
+        />
       </div>
       {/* Scrolls as a whole when the pane is short; the send row stays put. */}
       <div className="rbody">
@@ -336,11 +338,11 @@ export function ReviewPane({
             )}
             {!ownRequest && <p className="msg">Requested from another repo on this branch: sending from here answers it, with every repo's comments.</p>}
             <div className="row">
-              <button className="linkbtn" disabled={busy} onClick={() => void reply(APPROVED)} title="Tell the agent there is nothing to change">
-                approve, no changes
+              <button className="btn pri" disabled={busy} onClick={() => void reply(APPROVED)} title="Tell the agent there is nothing to change">
+                <Check size={14} /> Approve, no changes
               </button>
-              <button className="linkbtn" disabled={busy} onClick={() => void reply(DISMISSED)} title="Release the agent without a review">
-                dismiss
+              <button className="btn" disabled={busy} onClick={() => void reply(DISMISSED)} title="Release the agent without a review">
+                Dismiss
               </button>
             </div>
           </div>
@@ -515,7 +517,7 @@ export function ReviewPane({
                       <div className="rh-answers">
                         {r.reply && (
                           <div className="rh-ans">
-                            <span className="st answered">agent</span>
+                            <span className="ast answered">agent</span>
                             <span className="txt">{r.reply}</span>
                           </div>
                         )}
@@ -523,7 +525,7 @@ export function ReviewPane({
                           const a = r.answers?.[c.id];
                           return (
                             <div key={c.id} className="rh-ans" onClick={() => onJump(c)}>
-                              <span className={`st ${a?.status ?? "open"}`}>{a ? a.status : "no answer"}</span>
+                              <span className={`ast ${a?.status ?? "open"}`}>{a ? a.status : "no answer"}</span>
                               <span className="loc">
                                 {c.num != null ? `${c.num}. ` : ""}
                                 {c.file}

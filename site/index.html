@@ -298,7 +298,10 @@ footer a { color: var(--muted); }
     <ol class="steps">
       <li><b>Install and open the app.</b> On macOS, if it says the app can't be opened, right-click it and choose Open once, or run:
         <pre>xattr -dr com.apple.quarantine /Applications/CodeWart.app</pre></li>
-      <li><b>Click "Install <code>wart</code>"</b> in the top bar. This adds a small launcher to your <code>PATH</code>.</li>
+      <li><b>Click "Install <code>wart</code>"</b> in the top bar. This adds a small launcher to your <code>PATH</code>. Prefer the terminal (or updating an older copy)?
+        <pre>curl -fsSL -o ~/.local/bin/wart \
+  https://raw.githubusercontent.com/ivostrugar/CodeWart/main/scripts/wart
+chmod +x ~/.local/bin/wart</pre></li>
       <li><b>Open any repo, worktree or folder of repos</b> from your terminal:
         <pre>wart .</pre>
         Running several agents? Give each its own worktree (<code>git worktree add ../app.feature -b feature</code>) and open them all.</li>
@@ -330,6 +333,7 @@ footer a { color: var(--muted); }
         <div class="code"><pre>mkdir -p ~/.claude/skills/codewart-review
 curl -fsSL -o ~/.claude/skills/codewart-review/SKILL.md \
   https://raw.githubusercontent.com/ivostrugar/CodeWart/main/skills/codewart-review/SKILL.md</pre><button class="copy" type="button">Copy</button></div>
+        <p>Already installed? Run the same command to get the latest skill, which now answers every review comment with <code>wart answer</code>. When CodeWart updates, it also refreshes the skill and the <code>wart</code> command it installed, and shows these commands for any other copies.</p>
         <p>Then ask for it in plain words:</p>
         <ul class="prompts">
           <li>Implement token rotation in src/session.ts, then get my review in CodeWart and address it.</li>

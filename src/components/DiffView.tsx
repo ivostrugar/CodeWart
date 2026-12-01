@@ -225,7 +225,13 @@ const FileBlock = memo(function FileBlock({
 
   return (
     <section className="dfile" data-file={file.path}>
-      <div className="dfile-head">
+      {/* The whole title bar folds the file; its buttons keep their own action. */}
+      <div
+        className="dfile-head"
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest("button, a, input, textarea, select")) onToggle();
+        }}
+      >
         <button className="chev" onClick={onToggle} aria-label={collapsed ? "Expand file" : "Collapse file"}>
           {collapsed ? <ChevronRight /> : <ChevronDown />}
         </button>

@@ -3,6 +3,7 @@ import type { History, HistoryMode } from "../types";
 import { toggleLeftPane } from "./Splitter";
 import { SidebarIcon } from "./Icons";
 import { relativeTime } from "../util";
+import { Segmented } from "./Segmented";
 
 export const WORKING = "working";
 
@@ -90,13 +91,16 @@ export function HistoryPane({ history, mode, onMode, selected, onPick, cursor, o
           <SidebarIcon />
         </button>
         <h2 className="h2">History</h2>
-        <div className="seg" role="radiogroup" aria-label="Selection mode">
-          {(["single", "range", "all"] as HistoryMode[]).map((m) => (
-            <button key={m} className={mode === m ? "on" : ""} onClick={() => onMode(m)} role="radio" aria-checked={mode === m}>
-              {m}
-            </button>
-          ))}
-        </div>
+        <Segmented<HistoryMode>
+          label="Selection mode"
+          value={mode}
+          onChange={onMode}
+          options={[
+            { value: "single", label: "single", title: "One commit" },
+            { value: "range", label: "range", title: "A range of commits (shift-click)" },
+            { value: "all", label: "all", title: "Everything on this branch" },
+          ]}
+        />
       </div>
       <div
         className="commits"

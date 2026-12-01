@@ -3,6 +3,7 @@ import type { CallGraph, GraphEdge, GraphNode, GraphScope, ReviewComment } from 
 import { CodeLines, submitOnEnter } from "./CodeLines";
 import { Splitter } from "./Splitter";
 import { Close, Code, Comment, DiffIcon, Fit } from "./Icons";
+import { Segmented } from "./Segmented";
 
 interface Props {
   graph: CallGraph | null;
@@ -587,14 +588,15 @@ export function CallGraphView({
             {graph && graph.skippedFiles.length > 0 && ` · ${graph.skippedFiles.length} file(s) in unsupported languages`}
           </span>
         </div>
-        <div className="seg">
-          <button className={scope === "changed" ? "on" : ""} onClick={() => onScope("changed")}>
-            changed only
-          </button>
-          <button className={scope === "neighbours" ? "on" : ""} onClick={() => onScope("neighbours")}>
-            + callers & callees
-          </button>
-        </div>
+        <Segmented<GraphScope>
+          label="Functions shown"
+          value={scope}
+          onChange={onScope}
+          options={[
+            { value: "changed", label: "changed only" },
+            { value: "neighbours", label: "+ callers & callees" },
+          ]}
+        />
         <button className="iconbtn" style={{ background: "var(--pane)" }} onClick={fitView} aria-label="Fit to view" data-tip="Fit to view">
           <Fit />
         </button>

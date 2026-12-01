@@ -118,6 +118,11 @@ jobs:
           releaseBody: |
             Install the app, open it once and click **Install `wart`** in the top bar
             (or run `make install-cli` from a checkout). Then run `wart .` in any repo.
+
+            **macOS:** the app isn't signed with an Apple Developer ID yet. If macOS says it
+            is damaged or can't be opened, run once:
+            `xattr -dr com.apple.quarantine /Applications/CodeWart.app`
+            (or right-click the app and choose Open).
           releaseDraft: true
           args: ${{ matrix.args }} ${{ steps.updater.outputs.args }}
 

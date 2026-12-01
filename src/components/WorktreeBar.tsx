@@ -3,6 +3,7 @@ import type { History, Project, View } from "../types";
 import { relativeTime, tildify } from "../util";
 import { Branch, ChevronDown, DiffIcon, GraphIcon, Refresh, WorktreeIcon } from "./Icons";
 import { Popover } from "./Popover";
+import { Segmented } from "./Segmented";
 
 interface Props {
   project: Project;
@@ -86,14 +87,16 @@ export function WorktreeBar({ project, worktree, history, view, onView, onWorktr
         )}
       </div>
       <span className="grow" />
-      <div className="seg lg" role="tablist" aria-label="View">
-        <button role="tab" aria-selected={view === "diff"} className={view === "diff" ? "on" : ""} onClick={() => onView("diff")}>
-          <DiffIcon size={14} /> Diff
-        </button>
-        <button role="tab" aria-selected={view === "calls"} className={view === "calls" ? "on" : ""} onClick={() => onView("calls")}>
-          <GraphIcon size={14} /> Call chain
-        </button>
-      </div>
+      <Segmented<View>
+        label="View"
+        size="lg"
+        value={view}
+        onChange={onView}
+        options={[
+          { value: "diff", icon: <DiffIcon size={14} />, label: "Diff" },
+          { value: "calls", icon: <GraphIcon size={14} />, label: "Call chain" },
+        ]}
+      />
     </div>
   );
 }

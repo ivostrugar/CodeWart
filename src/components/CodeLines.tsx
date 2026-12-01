@@ -422,7 +422,7 @@ export function GhostCards({ ghosts, onClose }: { ghosts: Ghost[]; onClose: () =
             {g.answer ? (
               <div className="answer">
                 <div className="who">
-                  <span className={`st ${g.answer.status}`}>{g.answer.status}</span>
+                  <span className={`ast ${g.answer.status}`}>{g.answer.status}</span>
                   <b>Agent</b>
                 </div>
                 {g.answer.text && <p>{g.answer.text}</p>}

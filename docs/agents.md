@@ -10,7 +10,7 @@ CodeWart runs on the user's machine (macOS, Linux, Windows). It never edits code
 - `wart review [-m MESSAGE] [--timeout SECS] [PATH]`: ask the user to review the worktree at PATH (default: current directory) and **wait** until they respond. The message is shown to the reviewer next to your changes: say briefly what you changed and what deserves a close look. Uncommitted changes are included. If PATH (or the current directory) is a folder holding several repos or worktrees (one feature across repos), the review covers all of them and the reply has one `## <repo>` section per repo with feedback.
   - Exit `0`: the response is on stdout (see below).
   - Exit `3`: `--timeout` passed with no response. The request stays open, so run the same command again to keep waiting. Use this when your shell tool has a time limit (e.g. Claude Code's Bash tool: at most 10 minutes, so use `--timeout 570` and re-run on exit 3).
-  - Exit `1`: error (not a git repository, CodeWart not installed).
+  - Exit `1`: error, with the reason on stderr: PATH is neither in a git repository nor a folder of repositories, CodeWart couldn't open it, or CodeWart isn't installed.
 - `wart answer REVIEW_ID`: send your answers to a review's numbered comments back to CodeWart, on stdin, one entry per comment: `1. solved: <what you changed>` or `2. answered: <your reply>` (`answered` when you didn't change code: you disagree, explain, or ask). `0. answered: …` replies to the overall notes. Lines that follow an entry belong to it. The reviewer sees each answer under their comment. `REVIEW_ID` is on the review's last lines. Exit `0`: delivered; `1`: CodeWart didn't pick them up.
 - `wart agent`: print this guide.
 

@@ -290,6 +290,32 @@ fn discovers_single_repo_and_folder_of_repos() {
     let empty = repo.root.join("empty");
     std::fs::create_dir_all(&empty).unwrap();
     assert!(discover(empty.to_str().unwrap()).is_err());
+    // One repo next to an empty folder → that repo, not the folder.
+    let feature = repo.root.join("feature-one");
+    std::fs::create_dir_all(feature.join("client")).unwrap();
+    sh(&main, &["worktree", "add", "-q", "-b", "one", feature.join("api").to_str().unwrap()]);
+    assert_eq!(
+        discover(feature.to_str().unwrap()).unwrap(),
+        Discovery::Repo {
+            path: git::path_str(&git::normalize(&feature.join("api")))
+        }
+    );
+    // Worktrees kept in a (git-ignored) folder inside the main checkout →
+    // those worktrees, not the outer repository.
+    let inner = main.join("worktrees").join("feature-two");
+    std::fs::create_dir_all(&inner).unwrap();
+    sh(&main, &["worktree", "add", "-q", "-b", "two-a", inner.join("a").to_str().unwrap()]);
+    sh(&main, &["worktree", "add", "-q", "-b", "two-b", inner.join("b").to_str().unwrap()]);
+    match discover(inner.to_str().unwrap()).unwrap() {
+        Discovery::Group { repos, .. } => assert_eq!(
+            repos,
+            vec![
+                git::path_str(&git::normalize(&inner.join("a"))),
+                git::path_str(&git::normalize(&inner.join("b")))
+            ]
+        ),
+        other => panic!("expected a group, got {other:?}"),
+    }
 }
 
 #[cfg(unix)]

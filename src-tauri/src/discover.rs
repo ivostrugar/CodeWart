@@ -73,6 +73,18 @@ fn scan(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Checkouts below `dir`, without submodules of the repository `dir` is in.
+fn nested(dir: &Path) -> Vec<PathBuf> {
+    let mut repos = Vec::new();
+    scan(dir, 1, &mut repos);
+    repos.retain(|r| {
+        git(r, &["rev-parse", "--show-superproject-working-tree"])
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true)
+    });
+    repos
+}
+
 pub fn discover(path: &str) -> Result<Discovery, String> {
     let p = PathBuf::from(path);
     if !p.exists() {
@@ -83,13 +95,25 @@ pub fn discover(path: &str) -> Result<Discovery, String> {
     } else {
         p
     };
-    if let Ok(top) = git(&dir, &["rev-parse", "--show-toplevel"]) {
-        return Ok(Discovery::Repo {
-            path: path_str(&normalize(Path::new(top.trim()))),
-        });
-    }
-    let mut repos = Vec::new();
-    scan(&dir, 1, &mut repos);
+    let repos = match git(&dir, &["rev-parse", "--show-toplevel"]) {
+        Ok(top) => {
+            let top = normalize(Path::new(top.trim()));
+            // A folder of checkouts inside another repository (e.g. a
+            // git-ignored `worktrees/feature-x/{api,web}`) means those checkouts.
+            let repos = if top == normalize(&dir) {
+                Vec::new()
+            } else {
+                nested(&dir)
+            };
+            if repos.is_empty() {
+                return Ok(Discovery::Repo {
+                    path: path_str(&top),
+                });
+            }
+            repos
+        }
+        Err(_) => nested(&dir),
+    };
     match repos.len() {
         0 => Err(format!(
             "{} is not a git repository and contains none",

@@ -4,7 +4,21 @@ A desktop helper for reviewing code written by coding agents. Point it at a repo
 
 Built with Tauri 2 (Rust) + React. Runs on macOS, Linux and Windows.
 
-## Quick start
+## Install
+
+Download the installer for your system from the [latest release](https://github.com/ivostrugar/CodeWart/releases/latest) or the [landing page](https://ivostrugar.github.io/CodeWart/).
+
+> **macOS: "CodeWart is damaged" or "can't be opened"?** The app isn't signed with an Apple Developer ID yet, so Gatekeeper blocks the first launch. After copying it to Applications, run once:
+>
+> ```sh
+> xattr -dr com.apple.quarantine /Applications/CodeWart.app
+> ```
+>
+> or right-click the app and choose **Open**. Updates installed from inside the app aren't affected.
+
+Then click **Install `wart`** in the app's top bar, and run `wart .` in any repo.
+
+## Quick start (from source)
 
 ```sh
 make setup      # check toolchains, install npm deps, fetch crates

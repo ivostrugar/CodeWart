@@ -16,12 +16,15 @@ CodeWart is the user's desktop app for reviewing agent-written code. `wart revie
    wart review --timeout 570 -m "<2-4 lines: what you changed and what deserves a close look>"
    ```
 
+   Run it in the worktree you changed. If the task spans several repos kept side by side in one feature folder (e.g. `worktrees/feature-x/api` and `worktrees/feature-x/web`), run it in that folder or pass it as the last argument: one review covers all of them.
+
    The message is shown to the reviewer next to your changes. Keep it short and concrete.
 
 3. Read the exit code:
    - **0**: the review is on stdout. Go to *Handle the review*.
    - **3**: no review yet (the Bash tool can't wait longer than 10 minutes). Run **the exact same command again** right away. Keep going until you get exit 0. Don't end your turn or ask the user while waiting; they are reviewing.
-   - **1** or `command not found`: CodeWart or its `wart` command isn't installed. Tell the user to install the app and click **Install `wart`** in its top bar, then stop.
+   - **1**: the request failed; the reason is on stderr (e.g. the path is not a git repository or a folder of repositories, or CodeWart couldn't open it). If you can fix it (wrong directory: pass the worktree or the feature folder holding the repos as the last argument), retry once. Otherwise tell the user the reason and stop.
+   - `command not found`: the `wart` command isn't installed. Tell the user to install the app and click **Install `wart`** in its top bar, then stop.
 
 ## Handle the review
 

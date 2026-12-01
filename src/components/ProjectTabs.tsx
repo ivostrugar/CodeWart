@@ -166,7 +166,11 @@ export function ProjectTabs(p: Props) {
             role="group"
             aria-label={`Repositories on ${u.label}`}
           >
-            <span className="glabel" title={`Branch ${u.label}${u.updated ? ` · updated ${relativeTime(u.updated)} ago` : ""}`}>
+            <span
+              className="glabel"
+              title={`Branch ${u.label}${u.updated ? ` · updated ${relativeTime(u.updated)} ago` : ""}${u.tabs.some((t) => t.awaitingReview) ? "\nAn agent is waiting for your review" : ""}`}
+            >
+              {u.tabs.some((t) => t.awaitingReview) && <span className="recdot" role="img" aria-label="Review requested" />}
               {u.label}
               {u.updated > 0 && <span className="age">{relativeTime(u.updated)}</span>}
               <span

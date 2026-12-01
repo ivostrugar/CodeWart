@@ -170,9 +170,10 @@ fn pid_alive(marker: &Path) -> bool {
 mod tests {
     use super::*;
 
-    fn dir() -> PathBuf {
+    /// A folder per test: tests run in parallel and clean up after themselves.
+    fn dir(test: &str) -> PathBuf {
         let d = std::env::temp_dir()
-            .join(format!("cw-review-test-{}", std::process::id()))
+            .join(format!("cw-review-test-{}-{test}", std::process::id()))
             .join(DIR_NAME);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -208,7 +209,7 @@ mod tests {
 
     #[test]
     fn takes_answer_files_only() {
-        let d = dir();
+        let d = dir("answers");
         let f = d.join("answer-r7k2m9-123.md");
         std::fs::write(&f, "1. solved: done\n").unwrap();
         let a = take_answer(f.to_str().unwrap()).unwrap();
@@ -233,7 +234,7 @@ mod tests {
 
     #[test]
     fn writes_appends_and_tracks_waiting() {
-        let d = dir();
+        let d = dir("replies");
         let reply = d.join("review-42.md");
         let r = reply.to_str().unwrap();
         let _ = std::fs::remove_file(&reply);
